@@ -2,12 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" id="meta-theme" content="#f6f3ff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" id="meta-theme" content="#f7f5fc">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Timer">
   <title>Timer</title>
+  <script>
+    // Apply saved background and status-bar color synchronously before first paint to prevent white flash
+    (function () {
+      var bgMap = {
+        lavender: '#f7f5fc',
+        rose: '#fdf6f8',
+        sky: '#f4f9fd',
+        sage: '#f4faf7',
+        stone: '#f7f6f4'
+      };
+      var saved = localStorage.getItem('minimal_timer_theme') || 'lavender';
+      var bg = bgMap[saved] || bgMap.lavender;
+      document.documentElement.style.backgroundColor = bg;
+      document.documentElement.style.setProperty('--bg-base', bg);
+      var meta = document.getElementById('meta-theme');
+      if (meta) meta.setAttribute('content', bg);
+    })();
+  </script>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
@@ -41,6 +60,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      background-color: var(--bg-base);
+      transition: background-color 0.45s ease;
+    }
+
     body {
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg-base);
@@ -49,10 +73,23 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
       overflow-x: hidden;
       position: relative;
       transition: background-color 0.45s ease, color 0.35s ease;
+    }
+
+    /* Seamless Status / Notification Bar Blend */
+    .status-bar-blend {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(18px + env(safe-area-inset-top));
+      background: linear-gradient(to bottom, var(--bg-base) 35%, transparent 100%);
+      pointer-events: none;
+      z-index: 10;
+      transition: background 0.45s ease;
     }
 
     /* Ambient Atmospheric Orbs */
@@ -105,13 +142,25 @@
       z-index: 1;
       width: 100%;
       max-width: 372px;
-      min-height: min(620px, 90dvh);
+      min-height: min(620px, 88dvh);
       padding: 6px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       gap: 22px;
+      animation: appReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes appReveal {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     /* Minimal Top Header */
@@ -730,6 +779,7 @@
   </style>
 </head>
 <body>
+  <div class="status-bar-blend" aria-hidden="true"></div>
   <div class="ambient-bg" aria-hidden="true">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
@@ -1052,6 +1102,8 @@
     function applyTheme(name) {
       const t = THEMES[name] || THEMES.lavender;
       const root = document.documentElement.style;
+      root.backgroundColor = t.bgBase;
+      document.body.style.backgroundColor = t.bgBase;
       root.setProperty('--bg-base', t.bgBase);
       root.setProperty('--orb-1', t.orb1);
       root.setProperty('--orb-2', t.orb2);
