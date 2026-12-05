@@ -1,0 +1,19 @@
+{
+  "name": "Minimal Timer",
+  "short_name": "Timer",
+  "description": "Minimal light purple and white countdown timer",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf8ff",
+  "theme_color": "#faf8ff",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

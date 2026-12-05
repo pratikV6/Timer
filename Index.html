@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#faf8ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Timer">
+  <title>Timer</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root {
+      --bg: #faf8ff;
+      --surface: #ffffff;
+      --lavender-soft: #f3efff;
+      --lavender-mid: #e4dcff;
+      --purple: #8b5cf6;
+      --purple-dark: #7c3aed;
+      --text: #1f1b2e;
+      --muted: #7e7894;
+      --border: #ebe6fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--lavender-soft);
+      color: var(--purple-dark);
+      border: none;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.hidden {
+      display: none;
+    }
+
+    /* Circular Progress Ring */
+    .dial-wrapper {
+      position: relative;
+      width: 248px;
+      height: 248px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--lavender-soft);
+      stroke-width: 8;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--purple);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 728.85;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.12s linear, stroke 0.2s ease;
+    }
+
+    .dial-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-readout {
+      font-size: 3.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .status-label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* Preset Pills */
+    .presets {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 9px 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: var(--lavender-soft);
+      border-color: var(--lavender-mid);
+      color: var(--purple-dark);
+    }
+
+    /* Custom Time Drawer */
+    .custom-panel {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .custom-panel.hidden {
+      display: none;
+    }
+
+    .time-input {
+      width: 64px;
+      padding: 8px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--lavender-mid);
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .time-input:focus {
+      border-color: var(--purple);
+    }
+
+    .set-custom-btn {
+      background: var(--purple);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Controls */
+    .controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      border-radius: 16px;
+      padding: 15px 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--purple);
+      color: #ffffff;
+    }
+
+    .btn-primary.paused {
+      background: var(--purple-dark);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .finished .ring-progress {
+      animation: pulseRing 1s infinite;
+    }
+  </style>
+</head>
+<body>
+  <main class="container" id="app">
+    <div class="top-bar">
+      <span class="title">TIMER</span>
+      <div class="top-actions">
+        <button id="install-btn" class="icon-btn hidden">Install</button>
+        <button id="sound-btn" class="icon-btn" aria-label="Toggle Sound">Sound On</button>
+      </div>
+    </div>
+
+    <div class="dial-wrapper">
+      <svg class="dial-svg" viewBox="0 0 260 260">
+        <circle class="ring-track" cx="130" cy="130" r="116"></circle>
+        <circle class="ring-progress" id="progress-ring" cx="130" cy="130" r="116"></circle>
+      </svg>
+      <div class="dial-center">
+        <div class="time-readout" id="time-display" title="Tap to edit">05:00</div>
+        <div class="status-label" id="status-text">Ready</div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets">
+      <button class="preset-btn" data-sec="300">5m</button>
+      <button class="preset-btn" data-sec="600">10m</button>
+      <button class="preset-btn" data-sec="900">15m</button>
+      <button class="preset-btn" data-sec="1500">25m</button>
+      <button class="preset-btn" id="custom-toggle">Custom</button>
+    </div>
+
+    <div class="custom-panel hidden" id="custom-panel">
+      <input type="number" id="min-input" class="time-input" min="0" max="999" value="5" aria-label="Minutes">
+      <span style="font-weight: 700; color: var(--muted);">:</span>
+      <input type="number" id="sec-input" class="time-input" min="0" max="59" value="0" aria-label="Seconds">
+      <button id="apply-custom" class="set-custom-btn">Set</button>
+    </div>
+
+    <div class="controls">
+      <button id="reset-btn" class="btn btn-secondary">Reset</button>
+      <button id="start-btn" class="btn btn-primary">Start</button>
+    </div>
+  </main>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 116; // 728.85
+    const appEl = document.getElementById('app');
+    const ringEl = document.getElementById('progress-ring');
+    const timeDisplay = document.getElementById('time-display');
+    const statusText = document.getElementById('status-text');
+    const startBtn = document.getElementById('start-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const customToggle = document.getElementById('custom-toggle');
+    const customPanel = document.getElementById('custom-panel');
+    const minInput = document.getElementById('min-input');
+    const secInput = document.getElementById('sec-input');
+    const applyCustomBtn = document.getElementById('apply-custom');
+    const presetBtns = document.querySelectorAll('.preset-btn[data-sec]');
+
+    let totalMs = (Number(localStorage.getItem('minimal_timer_sec')) || 300) * 1000;
+    let remainingMs = totalMs;
+    let endTime = null;
+    let timerId = null;
+    let isRunning = false;
+    let soundEnabled = localStorage.getItem('minimal_timer_sound') !== 'false';
+    let audioCtx = null;
+    let wakeLock = null;
+
+    ringEl.style.strokeDasharray = CIRCUMFERENCE;
+
+    function formatTime(ms) {
+      const totalSec = Math.ceil(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function updateUI() {
+      timeDisplay.textContent = formatTime(remainingMs);
+      const ratio = totalMs > 0 ? remainingMs / totalMs : 0;
+      ringEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
+      document.title = isRunning ? `${formatTime(remainingMs)} · Timer` : 'Timer';
+    }
+
+    function syncPresetHighlight() {
+      const sec = Math.round(totalMs / 1000);
+      let matched = false;
+      presetBtns.forEach((btn) => {
+        const isMatch = Number(btn.dataset.sec) === sec;
+        btn.classList.toggle('active', isMatch);
+        if (isMatch) matched = true;
+      });
+      customToggle.classList.toggle('active', !matched);
+    }
+
+    function setDuration(seconds) {
+      pauseTimer();
+      appEl.classList.remove('finished');
+      totalMs = Math.max(1, seconds) * 1000;
+      remainingMs = totalMs;
+      localStorage.setItem('minimal_timer_sec', Math.round(totalMs / 1000));
+      statusText.textContent = 'Ready';
+      startBtn.textContent = 'Start';
+      syncPresetHighlight();
+      updateUI();
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const start = audioCtx.currentTime + idx * 0.16;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.95);
+        });
+      } catch (_) {}
+    }
+
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (_) {}
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function tick() {
+      remainingMs = Math.max(0, endTime - Date.now());
+      updateUI();
+      if (remainingMs <= 0) {
+        pauseTimer();
+        appEl.classList.add('finished');
+        statusText.textContent = 'Done';
+        startBtn.textContent = 'Restart';
+        playChime();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      }
+    }
+
+    function startTimer() {
+      if (remainingMs <= 0) {
+        remainingMs = totalMs;
+      }
+      appEl.classList.remove('finished');
+      customPanel.classList.add('hidden');
+      if (!audioCtx && soundEnabled) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (_) {}
+      }
+      isRunning = true;
+      endTime = Date.now() + remainingMs;
+      startBtn.textContent = 'Pause';
+      startBtn.classList.add('paused');
+      statusText.textContent = 'Focusing';
+      requestWakeLock();
+      timerId = setInterval(tick, 100);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerId);
+      timerId = null;
+      releaseWakeLock();
+      startBtn.textContent = remainingMs > 0 && remainingMs < totalMs ? 'Resume' : 'Start';
+      startBtn.classList.remove('paused');
+      if (remainingMs > 0 && remainingMs < totalMs) {
+        statusText.textContent = 'Paused';
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      setDuration(Math.round(totalMs / 1000));
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setDuration(Number(btn.dataset.sec)));
+    });
+
+    const toggleCustom = () => {
+      customPanel.classList.toggle('hidden');
+      if (!customPanel.classList.contains('hidden')) {
+        const currentSec = Math.round(totalMs / 1000);
+        minInput.value = Math.floor(currentSec / 60);
+        secInput.value = currentSec % 60;
+      }
+    };
+
+    customToggle.addEventListener('click', toggleCustom);
+    timeDisplay.addEventListener('click', toggleCustom);
+
+    applyCustomBtn.addEventListener('click', () => {
+      const m = Math.max(0, parseInt(minInput.value, 10) || 0);
+      const s = Math.max(0, Math.min(59, parseInt(secInput.value, 10) || 0));
+      const combined = m * 60 + s;
+      if (combined > 0) {
+        setDuration(combined);
+        customPanel.classList.add('hidden');
+      }
+    });
+
+    function updateSoundBtn() {
+      soundBtn.textContent = soundEnabled ? 'Sound On' : 'Muted';
+    }
+    updateSoundBtn();
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('minimal_timer_sound', soundEnabled);
+      updateSoundBtn();
+    });
+
+    // PWA Install Prompt
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('install-btn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.classList.add('hidden');
+      deferredPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.classList.add('hidden');
+    });
+
+    // Offline Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    syncPresetHighlight();
+    updateUI();
+  </script>
+</body>
+</html>
